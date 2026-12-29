@@ -63,4 +63,45 @@ describe('2-user simultaneous real-time collaboration via <black-board>', () => 
     expect(boardC.getLinearLog().length).toBe(2);
     expect(boardC.exportSvg()).toContain('<svg');
   });
+
+  it('spawns a writable text input with font & size controls and commits a TextBoardOp on Enter', () => {
+    const board = document.createElement('black-board') as BlackBoardElement;
+    board.setAttribute('room', 'text-test');
+    board.setAttribute('user', 'Alice');
+    document.body.appendChild(board);
+
+    const root = board.shadowRoot!;
+    const textBtn = root.querySelector<HTMLButtonElement>('[data-tool="text"]')!;
+    const fontSelect = root.querySelector<HTMLSelectElement>('.font-select')!;
+    const sizeInput = root.querySelector<HTMLInputElement>('.size-input')!;
+    const stage = root.querySelector<HTMLDivElement>('.stage')!;
+
+    // Switching to text tool reveals font picker and switches size slider to text scale (16..72)
+    textBtn.click();
+    expect(fontSelect.hidden).toBe(false);
+    expect(sizeInput.min).toBe('16');
+
+    fontSelect.value = 'Georgia';
+    fontSelect.dispatchEvent(new Event('change'));
+    sizeInput.value = '44';
+    sizeInput.dispatchEvent(new Event('input'));
+
+    stage.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 100, clientY: 100, bubbles: true }));
+    const floatInput = root.querySelector<HTMLInputElement>('.text-input-float');
+    expect(floatInput).not.toBeNull();
+
+    floatInput!.value = 'Chalk note';
+    floatInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    const ops = board.getLinearLog();
+    expect(ops.length).toBe(1);
+    const op = ops[0]!;
+    expect(op.type).toBe('text');
+    if (op.type === 'text') {
+      expect(op.text).toBe('Chalk note');
+      expect(op.fontSize).toBe(44);
+      expect(op.fontFamily).toBe('Georgia');
+    }
+    expect(board.exportSvg()).toContain('Georgia');
+  });
 });

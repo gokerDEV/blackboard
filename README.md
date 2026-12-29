@@ -64,9 +64,9 @@ bun run relay
 
 | Artifact | Raw (Minified) | Gzip | Brotli |
 | :--- | :---: | :---: | :---: |
-| `dist/blackboard.js` (Core Linear Log + Sync ESM) | **6.85 KB** | **2.58 KB** | **2.27 KB** |
-| `dist/blackboard.iife.js` (Script tag) | **7.42 KB** | **2.87 KB** | **2.55 KB** |
-| `dist/element.js` (`<black-board>` Collaborative Web Component) | **26.97 KB** | **8.56 KB** | **7.53 KB** |
+| `dist/blackboard.js` (Core Linear Log + Sync ESM) | **6.92 KB** | **2.61 KB** | **2.30 KB** |
+| `dist/blackboard.iife.js` (Script tag) | **7.49 KB** | **2.89 KB** | **2.56 KB** |
+| `dist/element.js` (`<black-board>` Collaborative Web Component) | **29.67 KB** | **9.26 KB** | **8.16 KB** |
 
 ---
 

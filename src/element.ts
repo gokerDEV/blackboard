@@ -84,6 +84,9 @@ export class BlackBoardElement extends BaseHTMLElement {
   #tool: BoardTool = 'pen';
   #inkColor = '#f4f4f5';
   #brushSize = 4;
+  #fontFamily = 'Caveat';
+  #fontSize = 32;
+  #activeTextInput: HTMLInputElement | null = null;
 
   // Local drawing state
   #drawing = false;
@@ -107,7 +110,9 @@ export class BlackBoardElement extends BaseHTMLElement {
   #peerBadge!: HTMLSpanElement;
   #toolBtns!: HTMLButtonElement[];
   #swatchWrap!: HTMLDivElement;
+  #fontSelect!: HTMLSelectElement;
   #sizeInput!: HTMLInputElement;
+  #sizeLabel!: HTMLSpanElement;
   #undoBtn!: HTMLButtonElement;
   #redoBtn!: HTMLButtonElement;
   #clearBtn!: HTMLButtonElement;
@@ -137,7 +142,16 @@ export class BlackBoardElement extends BaseHTMLElement {
           </div>
           <div class="group">
             <div class="group swatches"></div>
-            <input type="range" class="size-input" min="2" max="18" value="4" aria-label="Brush size" />
+            <select class="font-select" aria-label="Text font" title="Font family">
+              <option value="Caveat">Chalk (Caveat)</option>
+              <option value="Outfit">Sans (Outfit)</option>
+              <option value="Paper Mono">Mono</option>
+              <option value="Georgia">Serif</option>
+            </select>
+            <label class="size-wrap" title="Brush or text size">
+              <input type="range" class="size-input" min="2" max="18" value="4" aria-label="Brush or text size" />
+              <span class="size-label">4px</span>
+            </label>
             <button type="button" class="tool-btn btn-undo" title="Undo your last stroke">Undo</button>
             <button type="button" class="tool-btn btn-redo" title="Redo">Redo</button>
             <button type="button" class="tool-btn btn-clear" title="Clear board">Clear</button>
@@ -170,7 +184,9 @@ export class BlackBoardElement extends BaseHTMLElement {
     this.#peerBadge = q('.peer-pill');
     this.#toolBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tool]'));
     this.#swatchWrap = q('.swatches');
+    this.#fontSelect = q('.font-select');
     this.#sizeInput = q('.size-input');
+    this.#sizeLabel = q('.size-label');
     this.#undoBtn = q('.btn-undo');
     this.#redoBtn = q('.btn-redo');
     this.#clearBtn = q('.btn-clear');
@@ -207,18 +223,45 @@ export class BlackBoardElement extends BaseHTMLElement {
           if (!t) return;
           this.#tool = t;
           this.#toolBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          this.#syncToolControls();
         },
         { signal }
       );
     }
 
-    this.#sizeInput.addEventListener(
-      'input',
+    this.#fontSelect.addEventListener(
+      'change',
       () => {
-        this.#brushSize = Number(this.#sizeInput.value) || 4;
+        this.#fontFamily = this.#fontSelect.value || 'Caveat';
+        if (this.#activeTextInput) {
+          this.#activeTextInput.style.fontFamily = this.#resolveFontStack(this.#fontFamily);
+          this.#activeTextInput.focus();
+        }
       },
       { signal }
     );
+
+    this.#sizeInput.addEventListener(
+      'input',
+      () => {
+        const val = Number(this.#sizeInput.value) || 4;
+        if (this.#tool === 'text') {
+          this.#fontSize = val;
+          this.#sizeLabel.textContent = `${val}px`;
+          if (this.#activeTextInput) {
+            const rect = this.#stage.getBoundingClientRect();
+            const scale = Math.max(0.4, (rect.width || 600) / BOARD_LOGICAL_WIDTH);
+            this.#activeTextInput.style.fontSize = `${Math.round(val * scale)}px`;
+          }
+        } else {
+          this.#brushSize = val;
+          this.#sizeLabel.textContent = `${val}px`;
+        }
+      },
+      { signal }
+    );
+
+    this.#syncToolControls();
 
     this.#undoBtn.addEventListener('click', () => this.undo(), { signal });
     this.#redoBtn.addEventListener('click', () => this.redo(), { signal });
@@ -497,6 +540,8 @@ export class BlackBoardElement extends BaseHTMLElement {
 
     const [x, y] = this.#toLogical(e);
     if (this.#tool === 'text') {
+      e.preventDefault();
+      e.stopPropagation();
       this.#spawnTextInput(x, y, e);
       return;
     }
@@ -639,22 +684,59 @@ export class BlackBoardElement extends BaseHTMLElement {
     void e;
   }
 
+  #resolveFontStack(family: string): string {
+    if (family === 'Caveat') return `'Caveat', 'Shadows Into Light', cursive`;
+    if (family === 'Paper Mono') return `'Paper Mono', ui-monospace, monospace`;
+    if (family === 'Georgia') return `Georgia, 'Times New Roman', serif`;
+    return `'Outfit', system-ui, sans-serif`;
+  }
+
+  #syncToolControls(): void {
+    const isText = this.#tool === 'text';
+    this.#fontSelect.hidden = !isText;
+    this.#stage.style.cursor = isText ? 'text' : 'crosshair';
+    if (isText) {
+      this.#sizeInput.min = '16';
+      this.#sizeInput.max = '72';
+      this.#sizeInput.value = String(this.#fontSize);
+      this.#sizeLabel.textContent = `${this.#fontSize}px`;
+    } else {
+      this.#sizeInput.min = '2';
+      this.#sizeInput.max = '18';
+      this.#sizeInput.value = String(this.#brushSize);
+      this.#sizeLabel.textContent = `${this.#brushSize}px`;
+    }
+  }
+
   #spawnTextInput(x: number, y: number, e: PointerEvent): void {
+    // Commit any open text input first before opening a new one
+    if (this.#activeTextInput) {
+      this.#activeTextInput.blur();
+    }
+
     const rect = this.#stage.getBoundingClientRect();
+    const scale = Math.max(0.4, (rect.width || 600) / BOARD_LOGICAL_WIDTH);
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'text-input-float';
-    input.placeholder = 'Type chalk note…';
-    input.style.left = `${Math.max(8, Math.min(rect.width - 140, e.clientX - rect.left))}px`;
-    input.style.top = `${Math.max(8, Math.min(rect.height - 40, e.clientY - rect.top - 14))}px`;
-    this.#stage.appendChild(input);
-    input.focus();
+    input.placeholder = 'Type & press Enter…';
+    input.style.left = `${Math.max(8, Math.min(Math.max(8, rect.width - 170), e.clientX - rect.left))}px`;
+    input.style.top = `${Math.max(8, Math.min(Math.max(8, rect.height - 46), e.clientY - rect.top - 16))}px`;
+    input.style.fontFamily = this.#resolveFontStack(this.#fontFamily);
+    input.style.fontSize = `${Math.round(this.#fontSize * scale)}px`;
+    input.style.color = this.#inkColor;
+    input.addEventListener('pointerdown', (pe) => pe.stopPropagation());
 
+    this.#stage.appendChild(input);
+    this.#activeTextInput = input;
+
+    const openedAt = Date.now();
     let committed = false;
-    const finish = () => {
+    const finish = (cancel = false) => {
       if (committed) return;
       committed = true;
-      const text = input.value.trim();
+      if (this.#activeTextInput === input) this.#activeTextInput = null;
+      const text = cancel ? '' : input.value.trim();
       input.remove();
       if (!text) return;
       this.#commitOp({
@@ -667,18 +749,37 @@ export class BlackBoardElement extends BaseHTMLElement {
         y,
         text,
         color: this.#inkColor,
-        fontSize: Math.max(18, this.#brushSize * 5),
+        fontSize: this.#fontSize,
+        fontFamily: this.#fontFamily,
       });
     };
 
     input.addEventListener('keydown', (ke) => {
-      if (ke.key === 'Enter') finish();
-      if (ke.key === 'Escape') {
-        committed = true;
-        input.remove();
+      ke.stopPropagation();
+      if (ke.key === 'Enter') {
+        ke.preventDefault();
+        finish(false);
+      } else if (ke.key === 'Escape') {
+        ke.preventDefault();
+        finish(true);
       }
     });
-    input.addEventListener('blur', finish);
+
+    input.addEventListener('blur', () => {
+      // Guard against immediate synthetic blur fired during the opening pointerdown/pointerup cycle
+      if (Date.now() - openedAt < 140) {
+        input.focus();
+        return;
+      }
+      finish(false);
+    });
+
+    input.focus();
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => {
+        if (!committed) input.focus();
+      });
+    }
   }
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -727,7 +828,6 @@ export class BlackBoardElement extends BaseHTMLElement {
 
     const sx = cssW / BOARD_LOGICAL_WIDTH;
     const sy = cssH / BOARD_LOGICAL_HEIGHT;
-    const eraserColor = this.skin === 'classic-2013' ? '#141b18' : getComputedStyle(this.#stage).backgroundColor || '#fcfcfc';
 
     ctx.save();
     ctx.scale(dpr, dpr);
@@ -737,19 +837,13 @@ export class BlackBoardElement extends BaseHTMLElement {
     // 1. Committed materialized linear log (supports time-travel replay!)
     const drawables = materializeLinearLog(this.#ops, this.#replayCount ?? this.#ops.length);
     for (const item of drawables) {
-      this.#drawItem(ctx, item, eraserColor);
+      this.#drawItem(ctx, item);
     }
 
     // 2. Remote live in-progress strokes (real-time streaming!)
     if (this.#replayCount === null) {
       for (const live of this.#remoteLive.values()) {
-        this.#drawStroke(
-          ctx,
-          live.points,
-          live.tool === 'eraser' ? eraserColor : live.color,
-          live.size,
-          live.opacity
-        );
+        this.#drawStroke(ctx, live.points, live.color, live.size, live.opacity, live.tool === 'eraser');
       }
     }
 
@@ -776,9 +870,10 @@ export class BlackBoardElement extends BaseHTMLElement {
         this.#drawStroke(
           ctx,
           this.#activePoints,
-          this.#tool === 'eraser' ? eraserColor : this.#inkColor,
+          this.#inkColor,
           size,
-          this.#tool === 'highlighter' ? 0.34 : 1
+          this.#tool === 'highlighter' ? 0.34 : 1,
+          this.#tool === 'eraser'
         );
       }
     }
@@ -788,27 +883,22 @@ export class BlackBoardElement extends BaseHTMLElement {
     for (const trail of this.#laserTrails) {
       const age = (now - trail.createdAt) / 1100;
       if (age >= 1) continue;
-      this.#drawStroke(ctx, trail.points, trail.color, 5, Math.max(0, 1 - age));
+      this.#drawStroke(ctx, trail.points, trail.color, 5, Math.max(0, 1 - age), false);
     }
 
     ctx.restore();
   }
 
-  #drawItem(ctx: CanvasRenderingContext2D, item: DrawableBoardOp, eraserColor: string): void {
+  #drawItem(ctx: CanvasRenderingContext2D, item: DrawableBoardOp): void {
     if (item.type === 'stroke') {
-      this.#drawStroke(
-        ctx,
-        item.points,
-        item.tool === 'eraser' ? eraserColor : item.color,
-        item.size,
-        item.opacity
-      );
+      this.#drawStroke(ctx, item.points, item.color, item.size, item.opacity, item.tool === 'eraser');
     } else if (item.type === 'shape') {
       this.#drawShape(ctx, item.shape, item.color, item.size, item.x1, item.y1, item.x2, item.y2);
     } else if (item.type === 'text') {
       ctx.save();
       ctx.fillStyle = item.color;
-      ctx.font = `600 ${item.fontSize}px Outfit, system-ui, sans-serif`;
+      const stack = this.#resolveFontStack(item.fontFamily || 'Outfit');
+      ctx.font = `600 ${item.fontSize}px ${stack}`;
       ctx.fillText(item.text, item.x, item.y);
       ctx.restore();
     }
@@ -819,13 +909,22 @@ export class BlackBoardElement extends BaseHTMLElement {
     points: readonly BoardPoint[],
     color: string,
     size: number,
-    opacity: number
+    opacity: number,
+    isEraser = false
   ): void {
     if (points.length === 0) return;
     ctx.save();
-    ctx.globalAlpha = opacity;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
+    if (isEraser) {
+      // Punch transparent holes ONLY through the ink layer so background dots stay intact
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#000000';
+      ctx.fillStyle = '#000000';
+    } else {
+      ctx.globalAlpha = opacity;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+    }
     ctx.lineWidth = size;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1009,6 +1108,10 @@ export class BlackBoardElement extends BaseHTMLElement {
         this.#inkColor = c;
         this.#swatchWrap.querySelectorAll('.swatch').forEach((s) => s.classList.remove('is-active'));
         btn.classList.add('is-active');
+        if (this.#activeTextInput) {
+          this.#activeTextInput.style.color = c;
+          this.#activeTextInput.focus();
+        }
       });
       this.#swatchWrap.appendChild(btn);
     }

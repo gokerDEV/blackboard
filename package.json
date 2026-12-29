@@ -1,6 +1,6 @@
 {
   "name": "@goker/blackboard",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Zero-dependency real-time collaborative whiteboard & linear operation-log drawing engine (<black-board> Web Component + BroadcastChannel/WebSocket sync + replay scrubber + copy-paste React components for coss ui, shadcn/ui, and React Spectrum 2) — resurrected from a 2013 HTML5 Canvas chalkboard.",
   "type": "module",
   "license": "MIT",

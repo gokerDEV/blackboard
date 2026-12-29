@@ -81,6 +81,8 @@ export interface TextBoardOp extends BaseBoardOp {
   color: string;
   /** Font size in logical board units. */
   fontSize: number;
+  /** Optional font family name (`'Caveat'`, `'Outfit'`, `'Paper Mono'`, `'Georgia'`). */
+  fontFamily?: string;
 }
 
 /** Non-destructive per-author undo operation referencing an earlier `targetOpId`. */

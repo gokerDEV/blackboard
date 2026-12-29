@@ -282,8 +282,9 @@ export function exportLogToSvg(
         );
       }
     } else if (item.type === 'text') {
+      const fam = item.fontFamily ? `${item.fontFamily}, system-ui, sans-serif` : 'Outfit, system-ui, sans-serif';
       els.push(
-        `<text x="${item.x.toFixed(1)}" y="${item.y.toFixed(1)}" fill="${esc(item.color)}" font-family="Outfit,system-ui,sans-serif" font-size="${item.fontSize}" font-weight="500">${esc(item.text)}</text>`
+        `<text x="${item.x.toFixed(1)}" y="${item.y.toFixed(1)}" fill="${esc(item.color)}" font-family="${esc(fam)}" font-size="${item.fontSize}" font-weight="500">${esc(item.text)}</text>`
       );
     }
   }
