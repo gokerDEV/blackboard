@@ -1,63 +1,243 @@
-<html>
-    <head>
-        <meta charset="utf-8" />
-        <title>black board</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-        <link rel="stylesheet" href="default.css" />
-        <link rel="stylesheet" href="farbtastic/farbtastic.css" />
-    </head>
-    <body>
-        <header>
-            <h1>blackboard</h1>
-            <nav>
-                <a id="fonts">fonts
-                    <ul>
-                        <li data-font="Courgette">Courgette</li>
-                        <li data-font="Great Vibes">Great Vibes</li>
-                        <li data-font="Marck Script">Marck Script</li>
-                        <li data-font="Metamorphous">Metamorphous</li>
-                        <li data-font="Oleo Script">Oleo Script</li>
-                        <li data-font="Open Sans">Open Sans</li>
-                        <li data-font="Oswald">Oswald</li>
-                        <li data-font="Raleway">Raleway</li>
-                        <li data-font="Shadows Into Light">Shadows Into Light</li>
-                        <li data-font="Shadows Into Light Two">Shadows Into Light Two</li>
-                        <li data-font="Special Elite">Special Elite</li>
-                        <li data-font="Unkempt">Unkempt</li>
-                        <li data-font="Waiting for the Sunrise">Waiting for the Sunrise</li>
-                    </ul>
-                </a>
-                <a id="color">color
-                    <b id="box"></b>
-                    <ul id="picker"></ul>
-                </a>
-                | 
-                <a id="increase" title="increase (ctrl+up)">+</a>
-                <a id="size" title="size">0</a>
-                <a id="decrease" title="decrease (ctrl+down)">-</a>
-                |
-                <a id="write" title="write (ctrl+left)">write</a>
-                <a id="draw" title="draw (crtl+right)">draw</a>
-                <a id="clear" title="clear all (ctrl+delete)">clear</a>
-                | 
-                <a href="http://www.youtube.com/watch?v=UO1DQP4dtb4">?help</a>
-            </nav>
-        </header>
-        <div id="black">
-            <div id="board"></div>
-            <canvas id="canvas"></canvas>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>blackboard — Real-Time Collaborative Whiteboard &amp; Linear Operation Log</title>
+    <meta
+      name="description"
+      content="Zero-dependency real-time collaborative meeting whiteboard (<black-board>) with simultaneous multi-user drawing, live cursors, linear operation log, per-author undo, replay scrubber, and BroadcastChannel/WebSocket sync."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.cdnfonts.com/css/paper-mono" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="./site/favicon.svg" />
+    <link rel="icon" type="image/png" href="./site/favicon.png" />
+    <link rel="stylesheet" href="./site/base.css" />
+  </head>
+  <body data-eco="native">
+    <header class="site-header">
+      <div class="frame-band">
+        <div class="frame-inner has-dots header-bar">
+          <div class="brand-group">
+            <a class="brand-root" href="https://ui.goker.dev" target="_blank" rel="noreferrer">ui.goker.dev</a>
+            <span class="brand-sep">/</span>
+            <a class="brand-project" href="./index.html">blackboard</a>
+          </div>
+          <div class="header-actions">
+            <a class="nav-link" href="https://github.com/gokerDEV/blackboard" target="_blank" rel="noreferrer">GitHub <span class="nav-hint">(live)</span></a>
+            <a class="nav-link" href="https://github.com/gokerDEV/blackboard/tree/legacy-2013" target="_blank" rel="noreferrer">2013 <span class="nav-hint">(dead)</span></a>
+            <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme"></button>
+          </div>
         </div>
-        <footer>
-            <a href="https://gokercebeci.com/blog/blackboard">blackboard v3.0.0</a>
-            <p id="developer"> 
-                <a href="https://twitter.com/gokercebeci/status/320951288651202560">feedback</a><span>|</span>
-                <a href="https://gokercebeci.com/dev/donate?feature=blackboard">donate</a><span>|</span>
-                developed by <a href="https://gokercebeci.com?feature=blackboard" title="goker"> goker</a>
-            </p>
-        </footer>
-        <script src="zepto.min.js"></script>
-        <script src="farbtastic/farbtastic.js"></script>
-        <script src="default.js"></script>
-    </body>
-</html>
+      </div>
+      <div class="frame-band">
+        <div class="frame-inner has-dots">
+          <nav class="subnav" aria-label="Choose UI ecosystem">
+            <a class="eco-link" href="./index.html" aria-current="page">Native</a>
+            <a class="eco-link" href="./coss.html">coss ui</a>
+            <a class="eco-link" href="./shadcn.html">shadcn/ui</a>
+            <a class="eco-link" href="./spectrum.html">React Spectrum</a>
+          </nav>
+        </div>
+      </div>
+    </header>
 
+    <div class="frame-band main-wrap">
+      <main class="frame-inner has-dots page">
+        <section class="intro">
+          <div class="eyebrow">
+            <span class="tag">Real-Time Meeting Whiteboard</span>
+            <span>0 dependencies</span>
+            <span>Linear Operation Log · Live Cursors · Per-User Undo · Time-Travel Replay · Laser Pointer</span>
+          </div>
+          <h1>&lt;black-board&gt;</h1>
+          <p class="lead">
+            Draw together in real time during remote meetings. Every stroke, shape, text note, and undo is stored in a
+            <strong>deterministic linear operation log</strong> — enabling conflict-free simultaneous drawing,
+            per-author undo, instant session replay scrubbing, vector SVG export, and pluggable
+            <code>BroadcastChannel</code> / <code>WebSocket</code> sync.
+          </p>
+        </section>
+
+        <section aria-label="Live 2-user collaborative meeting demo">
+          <div class="room-bar">
+            <div class="room-meta">
+              <span class="live-dot"></span>
+              <span>Room <code>meeting-live</code> · Draw on Alice's board or Bob's board (or open a 2nd tab!)</span>
+            </div>
+            <div class="pill-group" role="group" aria-label="Board theme">
+              <button type="button" class="theme-btn is-active" data-skin="classic-2013">classic-2013</button>
+              <button type="button" class="theme-btn" data-skin="modern">modern</button>
+              <button type="button" class="theme-btn" data-skin="minimal">minimal</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="dual-stage" aria-label="Split-screen participants">
+          <div class="peer-col">
+            <div class="peer-label">
+              <span>Participant A — Alice (Istanbul)</span>
+              <span>Undo only undoes Alice's ops</span>
+            </div>
+            <black-board
+              id="board-alice"
+              room="meeting-live"
+              user="Alice"
+              author-id="alice"
+              color="#38bdf8"
+              skin="classic-2013"
+            ></black-board>
+          </div>
+          <div class="peer-col">
+            <div class="peer-label">
+              <span>Participant B — Bob (Berlin)</span>
+              <span>Streams live strokes + cursor</span>
+            </div>
+            <black-board
+              id="board-bob"
+              room="meeting-live"
+              user="Bob"
+              author-id="bob"
+              color="#f97316"
+              skin="classic-2013"
+            ></black-board>
+          </div>
+        </section>
+
+        <section class="log-feed" aria-label="Linear operation log inspector">
+          <div class="log-feed-head">
+            <span>Linear Append-Only Operation Log (Canonical Order)</span>
+            <span id="linear-log-count">0 linear operations</span>
+          </div>
+          <pre id="linear-log-out">Loading…</pre>
+        </section>
+
+        <section class="code-panel" data-code-panel>
+          <div class="code-header">
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab-btn" role="tab" data-tab="install" aria-selected="true">Bun / npm / JSR</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="element" aria-selected="false">&lt;black-board&gt;</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="relay" aria-selected="false">Remote WebSocket</button>
+            </div>
+            <button type="button" class="copy-btn" data-copy>Copy</button>
+          </div>
+          <pre class="code-body" role="tabpanel" data-panel="install"><code># npm
+bun add @goker/blackboard
+
+# JSR
+bunx jsr add @goker/blackboard
+
+# CDN (Web Component)
+&lt;script type="module" src="https://unpkg.com/@goker/blackboard/dist/element.js"&gt;&lt;/script&gt;</code></pre>
+          <pre class="code-body" role="tabpanel" data-panel="element" hidden><code>&lt;script type="module" src="https://unpkg.com/@goker/blackboard/dist/element.js"&gt;&lt;/script&gt;
+
+&lt;!-- Zero-server cross-tab sync via BroadcastChannel --&gt;
+&lt;black-board room="design-review" user="Alice" color="#38bdf8" skin="classic-2013"&gt;&lt;/black-board&gt;
+
+&lt;!-- Remote internet sync via WebSocket relay --&gt;
+&lt;black-board
+  room="design-review"
+  user="Bob"
+  color="#f97316"
+  ws-url="wss://your-relay.example.com/rooms/design-review"
+&gt;&lt;/black-board&gt;</code></pre>
+          <pre class="code-body" role="tabpanel" data-panel="relay" hidden><code># Included zero-dependency Bun WebSocket room relay (server/relay.ts)
+bun run relay
+# -&gt; ws://localhost:4180/rooms/&lt;room-id&gt;
+
+# Or plug in any custom transport (WebRTC DataChannel, LiveKit, PartyKit, Supabase Realtime):
+board.setSyncAdapter({
+  send(msg) { channel.send(JSON.stringify(msg)); },
+  subscribe(onMsg) {
+    const h = (e) =&gt; onMsg(JSON.parse(e.data));
+    channel.addEventListener('message', h);
+    return () =&gt; channel.removeEventListener('message', h);
+  },
+  close() { channel.close(); },
+});</code></pre>
+        </section>
+
+        <section>
+          <h2>Bundle Size</h2>
+          <table class="meta-table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Raw (Minified)</th>
+                <th>Gzip</th>
+                <th>Brotli</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>dist/blackboard.js</code> (Core Linear Log + Sync ESM)</td>
+                <td>6.85 KB</td>
+                <td>2.58 KB</td>
+                <td>2.27 KB</td>
+              </tr>
+              <tr>
+                <td><code>dist/blackboard.iife.js</code> (Script tag)</td>
+                <td>7.42 KB</td>
+                <td>2.87 KB</td>
+                <td>2.55 KB</td>
+              </tr>
+              <tr>
+                <td><code>dist/element.js</code> (&lt;black-board&gt; Collaborative Web Component)</td>
+                <td>26.97 KB</td>
+                <td>8.56 KB</td>
+                <td>7.53 KB</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="meta-note">
+            2013 <code>blackboard v3.0.0</code> was a single-user local Chrome app built on Zepto + Farbtastic with
+            destructive canvas clearing. v4.0 adds real-time multi-user sync, linear replayable history, per-author
+            undo, laser pointer, and vector SVG export with zero dependencies.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <div class="frame-band">
+        <div class="frame-inner has-dots footer-series">
+          <p>
+            This is part of my
+            <a href="https://goker.me/the-return-of-the-living-dead" target="_blank" rel="noreferrer">"The Return of the Living Dead"</a>
+            project. Shortly: I return my 10+ year-old projects back to life with vibecoding (Gemini).
+          </p>
+          <p>
+            Enjoy free open-source software and
+            <a href="https://buymeacoffee.com/goker" target="_blank" rel="noreferrer">buy me a coffee</a>.
+          </p>
+        </div>
+      </div>
+      <div class="footer-network-band">
+        <div class="frame-inner footer-network">
+          <div class="footer-brand">
+            <a class="goker-logo-link" href="https://goker.dev" target="_blank" rel="noreferrer" aria-label="goker">
+              <svg class="goker-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546.34 278.08" role="img" aria-label="goker">
+                <path d="M267,87.29c-2.26-42.46-36.85-75.14-77.25-73C165.13,15.61,144,29.61,131.81,50,117.56,29.17,94.43,16.2,69,17.55,28.62,19.7-2.22,57.25.13,101.41s37,78.23,77.4,76.08a68.83,68.83,0,0,0,41.83-17.27c3.26,12,7.37,23.3,11.56,35.42a5.16,5.16,0,0,1-1.46,5.55c-15.6,13.77-48.9,41.5-59.78,53.09-21.76,22.19-26.52,34.62,8,11.22,24-15.08,51.33-29.7,70.7-47.9,11.18-9.4,10.18-21.07,4.71-33.39-5.91-12.11-9.31-24.05-11.25-39.17,14.24,15.2,34.34,24.19,56.15,23C238.38,165.92,269.3,129.76,267,87.29ZM73.32,152.66c-28,0-50.72-24.89-50.72-55.6s22.71-55.6,50.72-55.6S124,66.36,124,97.06,101.33,152.66,73.32,152.66Zm121.8-7c-27.77,0-50.29-23.86-50.29-53.28S167.35,39.1,195.12,39.1,245.4,63,245.4,92.38,222.89,145.66,195.12,145.66Z" />
+                <path class="logo-wordmark" d="M545.71,38.65c-12.37-33.33-59.26-49.13-81.64-14.43C459.94,7.15,440-2.3,422.73.48c-20.79,3-37,18.35-45.52,35.67-14.28,29.3-9.63,66.47,13.7,90.35h0c-18.81,14.76-38.63,5.66-50.77-12a142.46,142.46,0,0,1-17.48-32.09c-2.76-2.65-7.53-3.82-10.22-4.2C320.57,58.4,340,33,352.83,23.09c9.69-8.62,19-14.67,20.13-17.78C372.28,0,354.66,7.18,345.48,12c-22.71,11.6-43.51,32-54.2,53.59-3.16-13.15-5.15-27.75-11.33-40-1.17-2.29-3.52-4.79-5.65-5.59-4.06-1.52-9.08-1.12-12.13,1.06-3.5,2.49-5.52,7-4,10.91,17.85,47,13.89,94.64,13,111.39a12.07,12.07,0,0,0,11.7,12.47l.42,0A12.28,12.28,0,0,0,296.1,145c1.27-13.63,3.51-31.28,7.57-44.31,18.62,43.3,60.5,78.59,106.2,41.72C425.79,153.1,445.73,158.33,465,158c17.45-1.66,30.19-13.14,24-30.45-13-28.17-23.87-129.4,34.38-98.46C529.32,30.58,550.23,53.6,545.71,38.65Zm-137.55,70.7a55.08,55.08,0,0,1-13.55-28.11,62.66,62.66,0,0,1,3.49-31.45c3.64-9.22,10.48-18,19.28-22.81,10-6.23,25.54-3.56,23.23,9.9-.73,10.64-5.49,22-10,32.35C424.51,83.14,417.52,97.26,408.16,109.35ZM462,134.46c-12.14-.68-24.72-3.34-35-9.58,11.44-14.44,19.65-30.75,26.84-47.37C454.67,96.67,458,116,465,133.9,464,134.12,463,134.31,462,134.46Z" />
+                <circle data-pupil="left" class="pupil" cx="74.3" cy="96.5" r="15.7" />
+                <circle data-pupil="right" class="pupil" cx="195.1" cy="92.4" r="15.7" />
+              </svg>
+            </a>
+            <span class="footer-license">MIT License</span>
+          </div>
+          <nav class="network-nav" aria-label="goker network">
+            <a href="https://goker.me" target="_blank" rel="noreferrer">gokerME</a>
+            <a href="https://goker.dev" target="_blank" rel="noreferrer">gokerDEV</a>
+            <a href="https://goker.art" target="_blank" rel="noreferrer">gokerART</a>
+            <a href="https://goker.in" target="_blank" rel="noreferrer">gokerIN</a>
+            <a href="https://ui.goker.dev" target="_blank" rel="noreferrer">ui.goker.dev</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./site/site.ts"></script>
+  </body>
+</html>

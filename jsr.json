@@ -1,0 +1,22 @@
+{
+  "name": "@goker/blackboard",
+  "version": "4.0.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./element": "./src/element.ts"
+  },
+  "publish": {
+    "include": [
+      "src/**/*.ts",
+      "README.md",
+      "LICENSE"
+    ],
+    "exclude": [
+      "tests/**",
+      "site/**",
+      "scripts/**",
+      "server/**"
+    ]
+  }
+}
